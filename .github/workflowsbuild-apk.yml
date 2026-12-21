@@ -5,12 +5,43 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Unpack GRAND AUDIO STUDIO project files
+        run: |
+          python3 - <<'EOF'
+          import base64, json, os, shutil, zlib
+          raw = "".join(open(f"p{i}.txt").read() for i in (1, 2, 3))
+          payload = json.loads(zlib.decompress(base64.b64decode("".join(raw.split()))).decode("utf-8"))
+          keep = {".git", ".github", ".gitignore", "README.md"}
+          for entry in os.listdir("."):
+              if entry not in keep:
+                  shutil.rmtree(entry) if os.path.isdir(entry) else os.remove(entry)
+          for path, content in payload.items():
+              if os.path.dirname(path):
+                  os.makedirs(os.path.dirname(path), exist_ok=True)
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write(content)
+          print(f"Unpacked {len(payload)} files OK")
+          EOF
+
+      - name: Commit clean project files to main
+        run: |
+          git config user.name "Grand Audio Studio Bot"
+          git config user.email "bot@bestclassicmusic.local"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Setup GRAND AUDIO STUDIO (Hatua 1) [skip ci]"
+            git push || true
+          fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
