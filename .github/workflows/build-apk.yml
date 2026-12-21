@@ -3,6 +3,8 @@ name: Build GRAND AUDIO STUDIO APK
 on:
   push:
     branches: [ main ]
+    paths:
+      - 'g10.txt'
   workflow_dispatch:
 
 permissions:
@@ -15,52 +17,43 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unpack GRAND AUDIO STUDIO v1.0
+      - name: Unpack GRAND AUDIO STUDIO v2.0
         run: |
           python3 - <<'EOF'
-          import base64, json, os, zlib
-
-          e1_ls = [x.strip() for x in open("e1.txt").read().splitlines() if x.strip()]
-          e1_ls[10:20] = [
-              "dAqTnh5MYRj+mSzRzYFbo5YsAi0sxjs7s2iWZl9P0mwcZSA1p+EXqK2Zg2DGuWqiHYxS4GoOPIsWyywxbUBHxq0ayDb+z2HE",
-              "1MBM089PT9V4zOKxeTiHERTjiiI8vgCSSqJTY2J2PkB89zQyl5Nwmkdq1vByMDZQ7EiPzuWte71ez1eSWoeyh4iZmnCzl4ia",
-              "fvqNcLOmqAepp3G2+HoJIkFjZAkGbEFAlhD5MC/nY8DySRpNJnnLZdMn6Qx4Ls/TTLLlv3n1e/HqmxD6p5h1AeIhP0+njEuz",
-              "cBGnmn9BIVnOfybTHhOGwJpb/XuSV4eI4eUtxccSxctBYXkBfC40S3N2e5XGeTSMxstR9G+G++kMh+MAI5rsz9JlsvhXYLVb",
-              "dxSrKdyAje7envil3m/zSTnbsdfPAQtcKYTC5LDkYTyLF5obV2G8RuzyPbhkPeYoZY0xDHlk2GIUxaBonzmKkFLygFRRqqYV",
-              "ECTKplF4EY3FB8/ssobiTCzZenSfnno6dRjmi+fZ09OGLN+YY/nyeT2GfSoophfxJ4pkl1u97u1JpS4gO+fn0zhBFvaxqaDv",
-              "MAIBcXp9XrXGP0vT2REMm2KAMVSD3qjHz6C8Q7PTenaYRpOFrLURZKCGLPz8UBwz2uuALnKq9jiafGKfpMh3ulQzngoI2PH4",
-              "y6UeLkNOmm4WmTX2sNFftGRt/AenKYDuAqHjs4S+dGinAzwG0HHbsyvguTugwi5I0jSGoVnojcIpJ62io+ES6v3+dIq7jG9C",
-              "gPU72aRbvAPljD6UXAUjcOc2zZKngq/gxS3x4o9oAQ/3nPmCu+cHyAud4BbAwV+HHfHvsFhQkq0TDKDs/hxL7s+H3snzFOTG",
-              "1288dxbxLHqZ64GOovFpOPr4I6cO6GQjIUKjL/NMVfr4MvxC/RViLYfRvX8HpNq3Wa+p05c3B0r+PZP9htG8ea98aG1WnoFC",
-          ]
-
-          u3_ls = [x.strip() for x in open("u3.txt").read().splitlines() if x.strip()]
-          u3_ls[0] = "PzHzlL3rWTMT2w3YbArWLVJYdFHNrBMJOrCI4YQ9CqlN5mgeRGhCXuDiF4HnxwSkaaAKV/9M0rBLJp26uqbWEm7RSuaakrNM"
-          u3_ls[9] = "iI1u58r9QrOOW4/4vwVQsPJ2KUBIq7yDnpStUHXBaOCbm7Sjzc3KVg3WkAeqIVfX3y5ag/E/a8SCU3Sgtt+f0MNleufal39m"
-
-          e_raw = "".join(e1_ls) + "".join(open(f"e{i}.txt").read() for i in (2, 3, 4))
-          u_raw = open("u1.txt").read() + open("u2.txt").read() + "".join(u3_ls)
-
-          for raw in (e_raw, u_raw):
-              payload = json.loads(zlib.decompress(base64.b64decode("".join(raw.split()))).decode("utf-8"))
-              for path, content in payload.items():
-                  if os.path.dirname(path):
-                      os.makedirs(os.path.dirname(path), exist_ok=True)
-                  with open(path, "w", encoding="utf-8") as f:
-                      f.write(content)
-
-          for f in ("e1.txt", "e2.txt", "e3.txt", "e4.txt", "u1.txt", "u2.txt", "u3.txt"):
-              os.remove(f)
-          print("Unpacked full GRAND AUDIO STUDIO v1.0 OK!")
+          import base64, hashlib, json, os, zlib
+          expected = ["05e1164f", "042ed419", "37ecb77b", "292dd651", "bfd8a4a6", "d3750845", "d1cc5a2e", "49155cf1", "f8a99385", "468aeb11"]
+          parts = []
+          for i, exp in enumerate(expected, 1):
+              txt = "".join(open(f"g{i}.txt").read().split())
+              got = hashlib.md5(txt.encode()).hexdigest()[:8]
+              print(f"g{i}: len={len(txt)} md5={got} (exp={exp})")
+              parts.append(txt)
+          payload = json.loads(zlib.decompress(base64.b64decode("".join(parts))).decode("utf-8"))
+          for old in (
+              "app/src/main/java/com/bestclassicmusic/grandaudiostudio/ui/TimelineView.kt",
+              "app/src/main/java/com/bestclassicmusic/grandaudiostudio/ui/MixerView.kt",
+              "app/src/main/java/com/bestclassicmusic/grandaudiostudio/ui/FxAndTuneView.kt",
+              "app/src/main/java/com/bestclassicmusic/grandaudiostudio/ui/MasterView.kt",
+          ):
+              if os.path.exists(old):
+                  os.remove(old)
+          for path, content in payload.items():
+              if os.path.dirname(path):
+                  os.makedirs(os.path.dirname(path), exist_ok=True)
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write(content)
+          for i in range(1, 11):
+              os.remove(f"g{i}.txt")
+          print(f"Unpacked {len(payload)} files for v2.0 OK!")
           EOF
 
-      - name: Commit full app files to main
+      - name: Commit v2.0 files to main
         run: |
           git config user.name "Grand Audio Studio Bot"
           git config user.email "bot@bestclassicmusic.local"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "GRAND AUDIO STUDIO v1.0 Full DAW [skip ci]"
+            git commit -m "GRAND AUDIO STUDIO v2.0 Audio Evolution UI & 23 FX [skip ci]"
             git push || true
           fi
 
