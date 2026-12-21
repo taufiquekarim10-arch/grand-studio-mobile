@@ -3,8 +3,6 @@ name: Build GRAND AUDIO STUDIO APK
 on:
   push:
     branches: [ main ]
-    paths:
-      - 'p7.txt'
   workflow_dispatch:
 
 permissions:
@@ -17,22 +15,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unpack GRAND AUDIO STUDIO full app
+      - name: Unpack GRAND AUDIO STUDIO v1.0
         run: |
           python3 - <<'EOF'
-          import base64, json, os, shutil, zlib
-          raw = "".join(open(f"p{i}.txt").read() for i in range(1, 8))
-          payload = json.loads(zlib.decompress(base64.b64decode("".join(raw.split()))).decode("utf-8"))
-          keep = {".git", ".github", ".gitignore", "README.md"}
-          for entry in os.listdir("."):
-              if entry not in keep:
-                  shutil.rmtree(entry) if os.path.isdir(entry) else os.remove(entry)
-          for path, content in payload.items():
-              if os.path.dirname(path):
-                  os.makedirs(os.path.dirname(path), exist_ok=True)
-              with open(path, "w", encoding="utf-8") as f:
-                  f.write(content)
-          print(f"Unpacked {len(payload)} files OK")
+          import base64, json, os, zlib
+          for prefix, count in (("e", 4), ("u", 3)):
+              raw = "".join(open(f"{prefix}{i}.txt").read() for i in range(1, count + 1))
+              payload = json.loads(zlib.decompress(base64.b64decode("".join(raw.split()))).decode("utf-8"))
+              for path, content in payload.items():
+                  if os.path.dirname(path):
+                      os.makedirs(os.path.dirname(path), exist_ok=True)
+                  with open(path, "w", encoding="utf-8") as f:
+                      f.write(content)
+              for i in range(1, count + 1):
+                  os.remove(f"{prefix}{i}.txt")
+          print("Unpacked full GRAND AUDIO STUDIO v1.0 OK")
           EOF
 
       - name: Commit full app files to main
