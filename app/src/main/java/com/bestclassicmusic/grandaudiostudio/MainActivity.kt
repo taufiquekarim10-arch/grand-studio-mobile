@@ -23,6 +23,14 @@ class MainActivity : ComponentActivity() {
         viewModel.onPermissionResult(granted)
     }
 
+    private val audioPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importAudioFile(uri)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -42,6 +50,9 @@ class MainActivity : ComponentActivity() {
                     viewModel = viewModel,
                     onRequestMicPermission = {
                         micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    },
+                    onPickAudioFile = {
+                        audioPickerLauncher.launch("audio/*")
                     }
                 )
             }

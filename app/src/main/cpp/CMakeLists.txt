@@ -5,6 +5,7 @@ find_package(oboe REQUIRED CONFIG)
 
 add_library(grandaudio SHARED
     jni_bridge.cpp
+    dsp/Effects.cpp
     dsp/GrandTuneModule.cpp
     engine/WavIo.cpp
     engine/AudioTrack.cpp

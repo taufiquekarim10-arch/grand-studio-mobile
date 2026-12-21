@@ -48,27 +48,38 @@ void ChunkedAudioBuffer::clear() {
     }
 }
 
-std::vector<float> ChunkedAudioBuffer::computeWaveformPeaks(size_t numBins) const {
+std::vector<float> ChunkedAudioBuffer::computePeaksRange(size_t startOffset, size_t length, size_t numBins) const {
     std::vector<float> peaks(numBins, 0.0f);
     size_t total = getTotalFrames();
-    if (total == 0 || numBins == 0) return peaks;
+    if (total == 0 || length == 0 || numBins == 0 || startOffset >= total) return peaks;
 
-    double step = static_cast<double>(total) / static_cast<double>(numBins);
+    size_t avail = std::min(length, total - startOffset);
+    double step = static_cast<double>(avail) / static_cast<double>(numBins);
     for (size_t b = 0; b < numBins; ++b) {
-        size_t start = static_cast<size_t>(b * step);
-        size_t end = std::min<size_t>(total, static_cast<size_t>((b + 1) * step));
-        if (end <= start) end = std::min(total, start + 1);
+        size_t s = startOffset + static_cast<size_t>(b * step);
+        size_t e = startOffset + std::min<size_t>(avail, static_cast<size_t>((b + 1) * step));
+        if (e <= s) e = std::min(total, s + 1);
 
-        size_t span = end - start;
-        size_t stride = std::max<size_t>(1, span / 32);
+        size_t span = e - s;
+        size_t stride = std::max<size_t>(1, span / 24);
         float maxPeak = 0.0f;
-        for (size_t i = start; i < end; i += stride) {
+        for (size_t i = s; i < e; i += stride) {
             float v = std::abs(readSample(i));
             if (v > maxPeak) maxPeak = v;
         }
         peaks[b] = std::min(1.0f, maxPeak);
     }
     return peaks;
+}
+
+size_t AudioTrack::getMaxEndFrame() const {
+    size_t maxEnd = 0;
+    for (const auto& c : clips) {
+        if (c.active.load(std::memory_order_acquire)) {
+            maxEnd = std::max(maxEnd, c.startFrame.load() + c.lengthFrames.load());
+        }
+    }
+    return maxEnd;
 }
 
 } // namespace grand
