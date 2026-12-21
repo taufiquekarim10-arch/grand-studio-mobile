@@ -24,7 +24,6 @@ void ChunkedAudioBuffer::writeSample(size_t index, float sample) {
     size_t blockIdx = index / kBlockSize;
     if (blockIdx >= kMaxBlocks) return;
 
-    // Ensure blocks up to blockIdx exist
     for (size_t i = 0; i <= blockIdx; ++i) {
         if (mBlocks[i].load(std::memory_order_relaxed) == nullptr) {
             float* newBlock = new float[kBlockSize]();
@@ -60,7 +59,6 @@ std::vector<float> ChunkedAudioBuffer::computeWaveformPeaks(size_t numBins) cons
         size_t end = std::min<size_t>(total, static_cast<size_t>((b + 1) * step));
         if (end <= start) end = std::min(total, start + 1);
 
-        // Stride inside large bins so UI stays 60fps
         size_t span = end - start;
         size_t stride = std::max<size_t>(1, span / 32);
         float maxPeak = 0.0f;

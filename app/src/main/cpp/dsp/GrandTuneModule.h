@@ -7,12 +7,6 @@
 
 namespace grand {
 
-/**
- * GRAND TUNE DSP Module
- * Hatua ya 1: Imeunganishwa kwenye Audio Engine kama Insert Effect,
- * ikifanya Real-time Pitch & Musical Note Detection.
- * Hatua ya 4: Itaongezwa Pitch Correction (Retune Speed, Scale, Humanize).
- */
 class GrandTuneModule : public AudioEffect {
 public:
     GrandTuneModule();
@@ -22,10 +16,7 @@ public:
     void setEnabled(bool enabled) override;
     bool isEnabled() const override;
 
-    // Inaitwa kutoka audio thread (lock-free) kwa ajili ya live mic/track pitch analysis
     void feedAnalysis(const float* monoBuffer, size_t numFrames);
-
-    // Inaitwa na polling thread (sio audio thread) kukokotoa Hz & MIDI note
     void updatePitchAnalysis();
 
     float getDetectedPitchHz() const { return mDetectedHz.load(std::memory_order_relaxed); }

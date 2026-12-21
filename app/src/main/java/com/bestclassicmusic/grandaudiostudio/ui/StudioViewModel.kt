@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.bestclassicmusic.grandaudiostudio.audio.NativeAudioEngine
@@ -26,7 +27,7 @@ import java.util.Locale
 data class TrackUiState(
     val engineIndex: Int,
     val name: String,
-    val colorHex: Long,
+    val color: Color,
     val gain: Float = 0.85f,
     val pan: Float = 0.0f,
     val muted: Boolean = false,
@@ -69,13 +70,13 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
             TrackUiState(
                 engineIndex = 0,
                 name = "Vocal / Mic 1",
-                colorHex = StudioColors.TrackPalette[0].value.toLong(),
+                color = StudioColors.TrackPalette[0],
                 armed = true
             ),
             TrackUiState(
                 engineIndex = 1,
                 name = "Track 2",
-                colorHex = StudioColors.TrackPalette[1].value.toLong(),
+                color = StudioColors.TrackPalette[1],
                 armed = false
             )
         )
@@ -169,7 +170,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         val newTrack = TrackUiState(
             engineIndex = idx,
             name = "Track $trackCounter",
-            colorHex = color.value.toLong()
+            color = color
         )
         _uiState.update { it.copy(tracks = it.tracks + newTrack) }
     }
@@ -289,11 +290,12 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun startTelemetryLoop() {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.Default) {
             var tick = 0
             while (isActive) {
                 NativeAudioEngine.nativePollAnalysis()
-                val sr = _uiState.value.sampleRate.coerceAtLeast(1)
+                val current = _uiState.value
+                val sr = current.sampleRate.coerceAtLeast(1)
                 val playhead = NativeAudioEngine.nativeGetPlayheadFrame()
                 val maxF = NativeAudioEngine.nativeGetMaxFrames()
                 val peakL = NativeAudioEngine.nativeGetMasterPeakL()
@@ -303,7 +305,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 val cents = NativeAudioEngine.nativeGetCentsDeviation()
 
                 val refreshWave = (tick % 4 == 0)
-                val updatedTracks = _uiState.value.tracks.map { t ->
+                val updatedTracks = current.tracks.map { t ->
                     val pk = NativeAudioEngine.nativeGetTrackPeak(t.engineIndex)
                     val wf = if (refreshWave) {
                         NativeAudioEngine.nativeGetTrackWaveform(t.engineIndex, 72).toList()

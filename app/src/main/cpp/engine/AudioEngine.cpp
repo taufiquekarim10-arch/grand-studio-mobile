@@ -7,7 +7,6 @@
 namespace grand {
 
 AudioEngine::AudioEngine() {
-    // Track 1 (index 0) iko tayari kurekodi sauti mwanzo
     mTracks[0].active.store(true);
     mTracks[0].armed.store(true);
     mTracks[1].active.store(true);
@@ -201,7 +200,6 @@ void AudioEngine::setTrackSolo(int trackIndex, bool solo) {
 void AudioEngine::setTrackArmed(int trackIndex, bool armed) {
     if (trackIndex < 0 || trackIndex >= kMaxTracks) return;
     if (armed) {
-        // Track moja tu iwe armed kwa wakati mmoja
         for (int i = 0; i < kMaxTracks; ++i) {
             mTracks[i].armed.store(i == trackIndex);
         }
@@ -284,7 +282,6 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
     const bool recording = mRecording.load(std::memory_order_relaxed);
     const bool playing = mPlaying.load(std::memory_order_relaxed);
 
-    // 1. Soma microphone kama inarekodi
     if (recording && mInputStream) {
         int32_t framesToRead = std::min<int32_t>(numFrames, static_cast<int32_t>(mMicScratch.size()));
         auto result = mInputStream->read(mMicScratch.data(), framesToRead, 0);
@@ -305,7 +302,6 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         }
     }
 
-    // 2. Mix Tracks zote zinazocheza
     if (playing) {
         bool anySolo = false;
         for (const auto& t : mTracks) {
@@ -351,7 +347,6 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         mPlayheadFrame.store(playhead + static_cast<size_t>(numFrames), std::memory_order_relaxed);
     }
 
-    // 3. Master Safety Soft-Limiter & Peak Meters
     float peakL = 0.0f;
     float peakR = 0.0f;
     for (int32_t i = 0; i < numFrames; ++i) {

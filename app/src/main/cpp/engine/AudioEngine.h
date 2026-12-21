@@ -25,14 +25,12 @@ public:
     bool start();
     void stop();
 
-    // Transport
     void play();
     void pause();
     void stopAndRewind();
     bool startRecording();
     void stopRecording();
 
-    // Track management
     int addTrack();
     void removeTrack(int trackIndex);
     void setTrackGain(int trackIndex, float gain);
@@ -41,12 +39,10 @@ public:
     void setTrackSolo(int trackIndex, bool solo);
     void setTrackArmed(int trackIndex, bool armed);
 
-    // Monitoring & GRAND TUNE
     void setMonitorEnabled(bool enabled);
     void setGrandTuneEnabled(bool enabled);
     void pollAnalysis();
 
-    // Telemetry for UI
     bool isPlaying() const { return mPlaying.load(std::memory_order_relaxed); }
     bool isRecording() const { return mRecording.load(std::memory_order_relaxed); }
     int getSampleRate() const { return mSampleRate; }
@@ -63,7 +59,6 @@ public:
 
     bool exportMixdownWav(const std::string& outputPath);
 
-    // Oboe callbacks
     oboe::DataCallbackResult onAudioReady(
         oboe::AudioStream* audioStream,
         void* audioData,

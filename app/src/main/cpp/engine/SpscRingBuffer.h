@@ -15,7 +15,7 @@ public:
         const size_t head = mHead.load(std::memory_order_relaxed);
         const size_t next = (head + 1) & (Capacity - 1);
         if (next == mTail.load(std::memory_order_acquire)) {
-            return false; // Full
+            return false;
         }
         mBuffer[head] = item;
         mHead.store(next, std::memory_order_release);
@@ -34,7 +34,7 @@ public:
     bool pop(T& item) {
         const size_t tail = mTail.load(std::memory_order_relaxed);
         if (tail == mHead.load(std::memory_order_acquire)) {
-            return false; // Empty
+            return false;
         }
         item = mBuffer[tail];
         mTail.store((tail + 1) & (Capacity - 1), std::memory_order_release);

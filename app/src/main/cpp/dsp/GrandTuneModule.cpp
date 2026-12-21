@@ -30,7 +30,6 @@ bool GrandTuneModule::isEnabled() const {
 void GrandTuneModule::process(float* monoBuffer, size_t numFrames) {
     if (!mEnabled.load(std::memory_order_relaxed)) return;
     feedAnalysis(monoBuffer, numFrames);
-    // Hatua ya 4 itaongeza PSOLA pitch-shifting hapa
 }
 
 void GrandTuneModule::feedAnalysis(const float* monoBuffer, size_t numFrames) {
@@ -51,13 +50,11 @@ void GrandTuneModule::updatePitchAnalysis() {
 
     if (!gotSamples) return;
 
-    // Linearize circular window
     std::vector<float> ordered(kAnalysisWindow);
     for (size_t i = 0; i < kAnalysisWindow; ++i) {
         ordered[i] = mWindow[(mWritePos + i) % kAnalysisWindow];
     }
 
-    // Check RMS gate (-45 dBFS threshold)
     double energy = 0.0;
     for (float s : ordered) energy += static_cast<double>(s) * s;
     float rms = std::sqrt(static_cast<float>(energy / kAnalysisWindow));
@@ -120,7 +117,6 @@ float GrandTuneModule::estimatePitchYin(const float* buffer, size_t size, int sa
 
     if (bestTau == 0) return 0.0f;
 
-    // Parabolic interpolation for sub-sample accuracy
     float betterTau = static_cast<float>(bestTau);
     if (bestTau > minTau && bestTau + 1 <= maxTau) {
         float s0 = cmndf[bestTau - 1];

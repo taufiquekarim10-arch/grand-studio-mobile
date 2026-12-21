@@ -41,7 +41,7 @@ bool WavWriter::writeStereo16(
     header[8] = 'W'; header[9] = 'A'; header[10] = 'V'; header[11] = 'E';
     header[12] = 'f'; header[13] = 'm'; header[14] = 't'; header[15] = ' ';
     writeLe32(header + 16, 16);
-    writeLe16(header + 20, 1); // PCM
+    writeLe16(header + 20, 1);
     writeLe16(header + 22, channels);
     writeLe32(header + 24, static_cast<uint32_t>(sampleRate));
     writeLe32(header + 28, byteRate);

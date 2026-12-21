@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bestclassicmusic.grandaudiostudio.ui.theme.StudioColors
 import java.util.Locale
-import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 fun StudioScreen(
@@ -180,7 +180,6 @@ private fun StudioTopBar(
                     )
                 }
 
-                // Master L/R Stereo Meter
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = formatTimecode(state.playheadSeconds),
@@ -198,14 +197,12 @@ private fun StudioTopBar(
 
             Spacer(Modifier.height(10.dp))
 
-            // Transport Controls
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // Stop / Rewind
                     FilledIconButton(
                         onClick = onStop,
                         colors = IconButtonDefaults.filledIconButtonColors(containerColor = StudioColors.SurfaceCard)
@@ -213,7 +210,6 @@ private fun StudioTopBar(
                         Icon(Icons.Default.Stop, contentDescription = "Stop", tint = StudioColors.TextPrimary)
                     }
 
-                    // Play / Pause
                     FilledIconButton(
                         onClick = onPlayPause,
                         colors = IconButtonDefaults.filledIconButtonColors(
@@ -227,7 +223,6 @@ private fun StudioTopBar(
                         )
                     }
 
-                    // Record
                     FilledIconButton(
                         onClick = onRecord,
                         colors = IconButtonDefaults.filledIconButtonColors(
@@ -241,7 +236,6 @@ private fun StudioTopBar(
                         )
                     }
 
-                    // Headphone Monitor
                     IconButton(
                         onClick = onToggleMonitor,
                         modifier = Modifier
@@ -256,7 +250,6 @@ private fun StudioTopBar(
                     }
                 }
 
-                // WAV Export
                 Button(
                     onClick = onExportWav,
                     colors = ButtonDefaults.buttonColors(
@@ -286,7 +279,7 @@ private fun TrackCard(
     onPanChange: (Float) -> Unit,
     onDelete: () -> Unit
 ) {
-    val trackColor = Color(track.colorHex.toULong())
+    val trackColor = track.color
 
     Surface(
         color = StudioColors.SurfaceCard,
@@ -300,7 +293,6 @@ private fun TrackCard(
             )
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
-            // Left Color Strip
             Box(
                 modifier = Modifier
                     .width(6.dp)
@@ -339,7 +331,6 @@ private fun TrackCard(
 
                 Spacer(Modifier.height(6.dp))
 
-                // Waveform Display + Track Peak
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -354,7 +345,6 @@ private fun TrackCard(
                             .background(StudioColors.Background)
                     )
                     Spacer(Modifier.width(8.dp))
-                    // Vertical Track Meter
                     Box(
                         modifier = Modifier
                             .width(8.dp)
@@ -374,7 +364,6 @@ private fun TrackCard(
 
                 Spacer(Modifier.height(6.dp))
 
-                // Volume & Pan Controls
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -504,8 +493,82 @@ private fun GrandTuneBottomStrip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // GRAND TUNE Live Pitch Module
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-              
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(StudioColors.SurfaceCard)
+                    .border(
+                        1.dp,
+                        if (state.grandTuneEnabled) StudioColors.CyanAccent.copy(alpha = 0.5f) else StudioColors.Border,
+                        RoundedCornerShape(10.dp)
+                    )
+                    .clickable(onClick = onToggleGrandTune)
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Tune,
+                    contentDescription = "GRAND TUNE",
+                    tint = if (state.grandTuneEnabled) StudioColors.CyanAccent else StudioColors.TextSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Column {
+                    Text(
+                        text = if (state.grandTuneEnabled) "GRAND TUNE: ON" else "GRAND TUNE: BYPASS",
+                        color = StudioColors.TextSecondary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    val pitchText = if (state.detectedHz > 0f) {
+                        val centsInt = state.centsDeviation.roundToInt()
+                        val sign = if (centsInt >= 0) "+" else ""
+                        String.format(
+                            Locale.US,
+                            "%s  (%.1f Hz  %s%d ct)",
+                            state.detectedNote,
+                            state.detectedHz,
+                            sign,
+                            centsInt
+                        )
+                    } else {
+                        "Inasubiri sauti ya mic..."
+                    }
+                    Text(
+                        text = pitchText,
+                        color = if (state.detectedHz > 0f) StudioColors.CyanAccent else StudioColors.TextPrimary,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            Spacer(Modifier.width(10.dp))
+
+            Button(
+                onClick = onAddTrack,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = StudioColors.SurfaceCard,
+                    contentColor = StudioColors.GoldAccent
+                ),
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.border(1.dp, StudioColors.GoldAccent.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Add Track", modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Track", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+private fun formatTimecode(seconds: Double): String {
+    val totalTenths = (seconds * 10.0).toLong().coerceAtLeast(0L)
+    val mins = totalTenths / 600
+    val secs = (totalTenths / 10) % 60
+    val tenths = totalTenths % 10
+    return String.format(Locale.US, "%02d:%02d.%d", mins, secs, tenths)
+}
